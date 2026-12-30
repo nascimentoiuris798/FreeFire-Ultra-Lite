@@ -32,7 +32,13 @@ public final class AdbStatusService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (!UltraAdbConnectionManagerSafe.isConnected(this)) {
+        try {
+            if (!UltraAdbConnectionManager.getInstance(this).isConnected()) {
+                stopForeground(true);
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+        } catch (Exception e) {
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;

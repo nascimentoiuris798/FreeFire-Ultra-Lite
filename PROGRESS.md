@@ -98,3 +98,10 @@ Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire,
 - Incrementada a versao interna do Shizuku UserService para 5 para garantir que o processo auxiliar seja recriado.
 - Versao do app mantida em 0.9.0 / versionCode 9.
 - Pendente: compilacao e teste no Samsung real. Build verde nao comprova que o firmware permita gravar device_config nem que aplique a intervencao.
+
+## 2026-12-30 — etapa de ferramentas ADB Wi-Fi e reinicializacao
+- Adicionado atalho para abrir as Opcoes do desenvolvedor, onde o usuario pode ativar Depuracao sem fio.
+- A tela informa que o pareamento por codigo ainda exige um host ADB externo; o app nao finge aceitar o codigo nem declara conexao inexistente.
+- Adicionada opcao de reinicializacao com confirmacao. A solicitacao e enviada pelo UserService Shizuku e o resultado informa se o Android aceitou ou recusou.
+- Incrementada a versao interna do UserService para 6; versionName 0.9.0 e versionCode 9 preservados.
+- Integracao ADB completa ainda requer cliente ADB compativel com pareamento TLS do Android.

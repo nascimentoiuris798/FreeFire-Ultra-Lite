@@ -71,3 +71,9 @@ Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire,
 - Não incrementar versionCode a cada compilação de teste; manter versionCode 9 nesta fase. Para instalar builds sucessivas com o mesmo versionCode, pode ser necessário desinstalar a anterior antes.
 - Mudanças internas e correções ficam registradas neste histórico, sem anunciar novas versões ao usuário.
 - A build que corrigiu processNameSuffix concluiu com sucesso no GitHub Actions (run 52, commit aa2f09f).
+
+
+## Correção da identificação da versão de teste
+- Confirmação do usuário: o nome correto da versão é **0.9.0** (zero ponto nove ponto zero).
+- Manter `versionName '0.9.0'` durante os testes; não usar `0.9000`.
+- Não avançar para 1.0 até decisão explícita de publicação.

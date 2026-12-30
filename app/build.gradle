@@ -33,6 +33,11 @@ android {
         }
     }
 
+    lint {
+        // O APK e distribuido para testes por sideload; nao e publicado na Play Store.
+        disable 'ExpiredTargetSdkVersion'
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false

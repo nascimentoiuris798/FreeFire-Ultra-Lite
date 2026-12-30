@@ -64,3 +64,10 @@ Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire,
 - Incrementada a versão do UserService para 4 para forçar a recriação do processo auxiliar.
 - Incrementada a versão do app para 0.9.0 / versionCode 9.
 - Build automática e teste no aparelho ainda pendentes; não declarar resolvido até confirmação real.
+
+
+## Política de versão durante testes
+- A versão pública/de teste permanece identificada como **0.9000** até decisão explícita de publicar a versão 1.0.
+- Não incrementar versionCode a cada compilação de teste; manter versionCode 9 nesta fase. Para instalar builds sucessivas com o mesmo versionCode, pode ser necessário desinstalar a anterior antes.
+- Mudanças internas e correções ficam registradas neste histórico, sem anunciar novas versões ao usuário.
+- A build que corrigiu processNameSuffix concluiu com sucesso no GitHub Actions (run 52, commit aa2f09f).

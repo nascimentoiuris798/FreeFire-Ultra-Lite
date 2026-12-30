@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
 
     private final Shizuku.UserServiceArgs serviceArgs =
         new Shizuku.UserServiceArgs(new ComponentName("com.freefire.ultralite", CommandService.class.getName()))
-            .daemon(false).tag("freefire-ultralite-command").version(3);
+            .daemon(false).tag("freefire-ultralite-command").processNameSuffix("command").version(4);
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {

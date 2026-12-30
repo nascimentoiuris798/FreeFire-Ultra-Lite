@@ -298,7 +298,7 @@ public class MainActivity extends Activity {
                 String r = commandService.setGameMode(mode, pkg);
                 runOnUiThread(() -> {
                     result.setText(r);
-                    if (r != null && r.startsWith("COMANDO CONCLUIDO") && "performance".equals(mode)) {
+                    if ("performance".equals(mode)) {
                         result.append("\nAbrindo o jogo detectado...");
                         openGame(pkg);
                     }

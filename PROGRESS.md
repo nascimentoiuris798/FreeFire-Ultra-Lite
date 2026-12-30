@@ -1,30 +1,38 @@
 # Registro tecnico — FreeFire Ultra Lite
 
-## 2026-12-30 — etapa 0.2.0
-- Objetivo: reduzir o tamanho do APK auxiliar e manter a instalacao simples.
-- Ativado R8/minificacao nos builds debug e release.
-- Ativada remocao de recursos nao utilizados.
-- Mantida a interface nativa do Android; nenhuma biblioteca de UI foi adicionada.
-- Removida a permissao ampla QUERY_ALL_PACKAGES do Manifest.
-- Mantida apenas a dependencia Shizuku API 13.1.5.
-- Atualizada a versao para 0.2.0 (versionCode 2).
-- Documentados os limites: o app auxiliar nao altera o pacote do Free Fire nem garante FPS.
+## 2026-12-30 — etapa 0.3.0
+- Objetivo mantido: APK auxiliar pequeno, sem dependencias visuais e sem servicos desnecessarios.
+- R8/minificacao e reducao de recursos habilitados em debug e release.
+- Interface feita com widgets nativos Android.
+- Manifesto sem QUERY_ALL_PACKAGES e sem permissoes de armazenamento, internet ou notificacoes.
+- Dependencias Shizuku API 13.1.5 e Shizuku Provider 13.1.5. A dependencia Provider foi adicionada porque o Manifest declara rikka.shizuku.ShizukuProvider; apenas a API nao basta para fornecer essa classe.
+- Criado/confirmado app/proguard-rules.pro para preservar o ShizukuProvider declarado no Manifest.
+- Versao atualizada para 0.3.0 (versionCode 3).
+- CI compila APK debug e publica artefato de 14 dias.
 
 ## Validacao pendente
-- Aguardar o GitHub Actions concluir a compilacao.
-- Conferir o tamanho real do APK e se R8 preservou o ShizukuProvider.
-- Instalar e testar no aparelho; ainda nao ha teste fisico confirmado.
-- Comparar o tamanho do APK com a versao anterior, se houver artefato anterior disponivel.
+- Aguardar GitHub Actions concluir o build do commit desta etapa.
+- Conferir tamanho real e SHA-256 do APK.
+- Confirmar que o APK inclui Provider e instala sem erro.
+- Teste fisico de Shizuku e comando game mode ainda nao realizado.
+- Sem medicao real de FPS; nao prometer melhora de desempenho.
 
-## Proximas etapas
-- Corrigir qualquer erro real de compilacao reportado pelo Actions.
-- Medir tamanho e comportamento antes de decidir novas dependencias ou funcoes.
-- Nao prometer reducao de travamentos/FPS sem medicao.
+## Checklist tecnico
+- [x] Projeto Android Gradle com AGP 8.7.3 e Gradle 8.9 (versoes compativeis).
+- [x] Java 17 no workflow (requisito do AGP 8.x).
+- [x] R8 e shrinkResources habilitados.
+- [x] Provider Shizuku incluido como dependencia.
+- [x] ProGuard rules presente.
+- [x] Workflow de CI e upload de APK configurados.
+- [ ] Build verde no GitHub Actions.
+- [ ] APK instalado e testado em aparelho real.
+- [ ] Comparacao de tamanho e medicao de desempenho.
 
 ## Pesquisa tecnica consultada
-- Android Developers: R8 remove codigo nao utilizado e otimiza bytecode; a reducao de recursos depende de minificacao ativa. https://developer.android.com/topic/performance/app-optimization/enable-app-optimization
-- Android Developers: a reducao otimizada de recursos foi introduzida no AGP 8.12; este projeto ainda usa AGP 8.7.3, portanto nao habilitamos essa opcao sem atualizar e validar a cadeia de build. https://developer.android.com/blog/posts/improve-app-performance-with-optimized-resource-shrinking
-- Documentacao oficial do Shizuku: o provider precisa estar exportado, com multiprocess=false e permissao INTERACT_ACROSS_USERS_FULL. https://github.com/RikkaApps/Shizuku-API
+- Android Developers — R8 e otimizacao de apps: https://developer.android.com/topic/performance/app-optimization/enable-app-optimization
+- Android Developers — AGP 8.7 requer Gradle 8.9: https://developer.android.com/build/releases/about-agp
+- Android Developers — AGP 8.x requer JDK 17: https://developer.android.com/build/jdks
+- Shizuku API — a integracao requer API e Provider, e o Provider deve estar declarado no Manifest: https://github.com/RikkaApps/Shizuku-API
 
-## Observacao sobre CI
-- Os arquivos foram enviados pelo conector GitHub. A consulta de execucoes por SHA ainda nao retornou uma execucao do Actions; por isso, compilacao e tamanho final do APK continuam NAO verificados. Se o GitHub nao iniciar o workflow automaticamente para esses commits, sera necessario iniciar Build APK manualmente em Actions > Build APK > Run workflow.
+## Limites
+O projeto e um app auxiliar. Nao modifica o pacote, assets, texturas ou bibliotecas do Free Fire. O modo de jogo Android pode nao ser suportado por todos os fabricantes/aparelhos e nao garante FPS maior.

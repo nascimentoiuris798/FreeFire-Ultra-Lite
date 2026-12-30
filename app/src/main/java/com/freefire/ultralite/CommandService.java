@@ -36,6 +36,7 @@ public class CommandService extends ICommandService.Stub {
             return "ERRO DO SISTEMA: /system/bin/cmd nao existe ou nao pode ser executado.";
         }
 
+        String supportedModes = inspectSupportedModes(cmd, packageName);
         Process process = null;
         final AtomicReference<String> output = new AtomicReference<>("");
         Thread readerThread = null;
@@ -74,6 +75,7 @@ public class CommandService extends ICommandService.Stub {
             message.append("\nCodigo de saida: ").append(exitCode);
             message.append("\nAndroid API: ").append(sdk);
             message.append("\nUID do servico: ").append(android.os.Process.myUid());
+            if (!supportedModes.isEmpty()) message.append("\nModos informados pelo Android: ").append(supportedModes);
             if (!details.isEmpty()) message.append("\nResposta: ").append(details);
             else message.append("\nResposta do sistema vazia.");
             if (exitCode != 0) {
@@ -85,6 +87,34 @@ public class CommandService extends ICommandService.Stub {
                     + exception.getClass().getSimpleName() + ": " + exception.getMessage();
         } finally {
             if (process != null && process.isAlive()) process.destroyForcibly();
+        }
+    }
+
+
+    /**
+     * Reads the modes the Android GameManager reports for this package.
+     * This is diagnostic only: it does not change device configuration.
+     */
+    private String inspectSupportedModes(File cmd, String packageName) {
+        Process diagnostic = null;
+        try {
+            diagnostic = new ProcessBuilder(
+                    cmd.getAbsolutePath(), "game", "list-modes", packageName)
+                    .redirectErrorStream(true)
+                    .start();
+            if (!diagnostic.waitFor(5, TimeUnit.SECONDS)) {
+                diagnostic.destroyForcibly();
+                return "consulta list-modes excedeu 5 segundos";
+            }
+            String text;
+            try (java.io.InputStream in = diagnostic.getInputStream()) {
+                text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim();
+            }
+            return "codigo " + diagnostic.exitValue() + (text.isEmpty() ? " (sem detalhes)" : ": " + text);
+        } catch (Exception e) {
+            return "consulta indisponivel: " + e.getClass().getSimpleName() + ": " + e.getMessage();
+        } finally {
+            if (diagnostic != null && diagnostic.isAlive()) diagnostic.destroyForcibly();
         }
     }
 

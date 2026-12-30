@@ -1,27 +1,68 @@
 package com.freefire.ultralite;
 
 import android.app.Activity;
+import android.content.ComponentName;
+import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.graphics.Color;
+import android.os.IBinder;
 import android.view.Gravity;
+import android.graphics.Color;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import rikka.shizuku.Shizuku;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 
 public class MainActivity extends Activity {
     private static final int REQ = 701;
     private TextView status;
     private TextView log;
+    private ICommandService commandService;
+    private String pendingPackage;
+    private String pendingMode;
+    private boolean serviceBinding;
+
+    private final Shizuku.UserServiceArgs serviceArgs =
+            new Shizuku.UserServiceArgs(new ComponentName(
+                    "com.freefire.ultralite", CommandService.class.getName()))
+                    .daemon(false)
+                    .tag("freefire-ultralite-command")
+                    .version(1);
+
+    private final ServiceConnection serviceConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            runOnUiThread(() -> {
+                commandService = ICommandService.Stub.asInterface(binder);
+                serviceBinding = false;
+                status.setText("Shizuku conectado; servico auxiliar pronto.");
+                if (pendingPackage != null && pendingMode != null) {
+                    String packageName = pendingPackage;
+                    String mode = pendingMode;
+                    pendingPackage = null;
+                    pendingMode = null;
+                    executeMode(packageName, mode);
+                }
+            });
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            runOnUiThread(() -> {
+                commandService = null;
+                serviceBinding = false;
+                status.setText("Servico Shizuku desconectado.");
+            });
+        }
+    };
 
     private final Shizuku.OnRequestPermissionResultListener permissionListener =
             (requestCode, grantResult) -> runOnUiThread(() -> {
                 if (requestCode == REQ) {
                     refresh();
-                    if (grantResult != PackageManager.PERMISSION_GRANTED) {
+                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                        connectCommandService();
+                    } else {
                         status.setText("Autorizacao do Shizuku nao concedida.");
                     }
                 }
@@ -80,6 +121,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         Shizuku.removeRequestPermissionResultListener(permissionListener);
+        if (serviceBinding) {
+            try {
+                Shizuku.unbindUserService(serviceArgs, serviceConnection, true);
+            } catch (Exception ignored) {
+            }
+        }
         super.onDestroy();
     }
 
@@ -107,58 +154,66 @@ public class MainActivity extends Activity {
             status.setText("Abra o Shizuku e inicie o servico primeiro.");
             return;
         }
-        if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-            refresh();
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            Shizuku.requestPermission(REQ);
             return;
         }
-        Shizuku.requestPermission(REQ);
+        connectCommandService();
+    }
+
+    private void connectCommandService() {
+        if (commandService != null || serviceBinding) return;
+        try {
+            serviceBinding = true;
+            status.setText("Conectando servico auxiliar...");
+            Shizuku.bindUserService(serviceArgs, serviceConnection);
+        } catch (Exception exception) {
+            serviceBinding = false;
+            status.setText("Falha ao iniciar servico: " + exception.getMessage());
+        }
     }
 
     private void apply(String packageName, String mode) {
-        runShell("cmd game mode " + mode + " " + packageName);
+        if (commandService == null) {
+            pendingPackage = packageName;
+            pendingMode = mode;
+            connect();
+            return;
+        }
+        executeMode(packageName, mode);
     }
 
     private void restore() {
-        runShell("cmd game mode standard com.dts.freefireth; "
-                + "cmd game mode standard com.dts.freefiremax");
-    }
-
-    private void runShell(String command) {
-        if (!Shizuku.pingBinder()
-                || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-            status.setText("Conecte e autorize o Shizuku antes.");
+        if (commandService == null) {
+            pendingPackage = "both";
+            pendingMode = "standard";
+            connect();
             return;
         }
+        executeMode("com.dts.freefireth", "standard");
+        executeMode("com.dts.freefiremax", "standard");
+    }
 
-        log.setText("Executando comando...");
+    private void executeMode(String packageName, String mode) {
+        if (commandService == null) {
+            log.setText("Servico auxiliar ainda nao esta pronto.");
+            return;
+        }
         new Thread(() -> {
-            String result;
             try {
-                Process process = Shizuku.newProcess(
-                        new String[]{"sh", "-c", command}, null, null);
-                StringBuilder output = new StringBuilder();
-                try (BufferedReader stdout = new BufferedReader(
-                        new InputStreamReader(process.getInputStream()));
-                     BufferedReader stderr = new BufferedReader(
-                        new InputStreamReader(process.getErrorStream()))) {
-                    String line;
-                    while ((line = stdout.readLine()) != null) {
-                        output.append(line).append('\n');
-                    }
-                    while ((line = stderr.readLine()) != null) {
-                        output.append(line).append('\n');
-                    }
+                String result;
+                if ("both".equals(packageName)) {
+                    result = commandService.setGameMode("standard", "com.dts.freefireth")
+                            + "\n" + commandService.setGameMode("standard", "com.dts.freefiremax");
+                } else {
+                    result = commandService.setGameMode(mode, packageName);
                 }
-                int exitCode = process.waitFor();
-                result = "Codigo: " + exitCode + "\n" + output;
-                if (output.length() == 0) {
-                    result += "O sistema nao retornou detalhes. Verifique se o modo e suportado.";
-                }
+                String finalResult = result;
+                runOnUiThread(() -> log.setText(finalResult));
             } catch (Exception exception) {
-                result = "Falha: " + exception.getMessage();
+                String message = "Falha: " + exception.getMessage();
+                runOnUiThread(() -> log.setText(message));
             }
-            String finalResult = result;
-            runOnUiThread(() -> log.setText(finalResult));
         }).start();
     }
 }

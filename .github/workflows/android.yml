@@ -34,19 +34,19 @@ jobs:
       - name: Verify Gradle environment
         run: gradle --version
 
-      - name: Build optimized debug APK
-        run: gradle --no-daemon clean assembleDebug
+      - name: Build optimized signed release APK
+        run: gradle --no-daemon clean assembleRelease
 
       - name: Report APK size and checksum
         run: |
-          test -s app/build/outputs/apk/debug/app-debug.apk
-          ls -lh app/build/outputs/apk/debug/app-debug.apk
-          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/apk/release/app-release.apk
+          ls -lh app/build/outputs/apk/release/app-release.apk
+          sha256sum app/build/outputs/apk/release/app-release.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FreeFire-Ultra-Lite-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: FreeFire-Ultra-Lite-release
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

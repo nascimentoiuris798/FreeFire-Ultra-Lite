@@ -69,6 +69,18 @@ public class CommandService extends ICommandService.Stub {
         return message.toString();
     }
 
+    @Override
+    public String rebootDevice() throws RemoteException {
+        File reboot = new File("/system/bin/reboot");
+        if (!reboot.exists() || !reboot.canExecute()) {
+            return "REINICIALIZACAO INDISPONIVEL: /system/bin/reboot nao pode ser executado neste aparelho.";
+        }
+        CommandResult result = runCommand(4, reboot.getAbsolutePath());
+        if (result.exitCode == 0) return "Comando de reinicializacao aceito pelo Android. O aparelho deve reiniciar em instantes.";
+        return "O Android recusou a reinicializacao. Codigo: " + result.exitCode
+                + (result.output.isEmpty() ? "" : "\nResposta: " + result.output);
+    }
+
     /**
      * Android AOSP documents device_config game_overlay as a way to expose
      * Game Mode interventions for a package. Preserve any existing config.

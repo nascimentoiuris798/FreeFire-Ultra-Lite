@@ -4,215 +4,233 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.view.Gravity;
-import android.graphics.Color;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import rikka.shizuku.Shizuku;
 
 public class MainActivity extends Activity {
     private static final int REQ = 701;
-    private TextView status;
-    private TextView log;
+    private TextView status, result;
     private ICommandService commandService;
-    private String pendingPackage;
-    private String pendingMode;
+    private String pendingPackage, pendingMode;
     private boolean serviceBinding;
 
     private final Shizuku.UserServiceArgs serviceArgs =
-            new Shizuku.UserServiceArgs(new ComponentName(
-                    "com.freefire.ultralite", CommandService.class.getName()))
-                    .daemon(false)
-                    .tag("freefire-ultralite-command")
-                    .version(1);
+        new Shizuku.UserServiceArgs(new ComponentName("com.freefire.ultralite", CommandService.class.getName()))
+            .daemon(false).tag("freefire-ultralite-command").version(1);
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
-        @Override
-        public void onServiceConnected(ComponentName name, IBinder binder) {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
             runOnUiThread(() -> {
                 commandService = ICommandService.Stub.asInterface(binder);
                 serviceBinding = false;
-                status.setText("Shizuku conectado; servico auxiliar pronto.");
+                refresh();
                 if (pendingPackage != null && pendingMode != null) {
-                    String packageName = pendingPackage;
-                    String mode = pendingMode;
-                    pendingPackage = null;
-                    pendingMode = null;
-                    executeMode(packageName, mode);
+                    String p = pendingPackage, m = pendingMode;
+                    pendingPackage = null; pendingMode = null;
+                    if ("both".equals(p)) restore(); else executeMode(p, m);
                 }
             });
         }
-
-        @Override
-        public void onServiceDisconnected(ComponentName name) {
-            runOnUiThread(() -> {
-                commandService = null;
-                serviceBinding = false;
-                status.setText("Servico Shizuku desconectado.");
-            });
+        @Override public void onServiceDisconnected(ComponentName name) {
+            runOnUiThread(() -> { commandService = null; serviceBinding = false; refresh(); });
         }
     };
 
     private final Shizuku.OnRequestPermissionResultListener permissionListener =
-            (requestCode, grantResult) -> runOnUiThread(() -> {
-                if (requestCode == REQ) {
-                    refresh();
-                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                        connectCommandService();
-                    } else {
-                        status.setText("Autorizacao do Shizuku nao concedida.");
-                    }
-                }
-            });
+        (requestCode, grantResult) -> runOnUiThread(() -> {
+            if (requestCode == REQ) {
+                refresh();
+                if (grantResult == PackageManager.PERMISSION_GRANTED) connectCommandService();
+                else status.setText("Permissao Shizuku nao concedida.");
+            }
+        });
 
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(Color.rgb(8, 13, 24));
+        getWindow().setNavigationBarColor(Color.rgb(8, 13, 24));
         Shizuku.addRequestPermissionResultListener(permissionListener);
 
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(28, 32, 28, 24);
-        root.setBackgroundColor(Color.rgb(12, 18, 28));
+        root.setPadding(dp(22), dp(24), dp(22), dp(24));
+        root.setBackgroundColor(Color.rgb(8, 13, 24));
+        scroll.addView(root);
 
-        TextView title = new TextView(this);
-        title.setText("FREEFIRE ULTRA LITE");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(24);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title);
+        LinearLayout hero = new LinearLayout(this);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        hero.setOrientation(LinearLayout.HORIZONTAL);
+        TextView avatar = new TextView(this);
+        avatar.setText("UL");
+        avatar.setTextColor(Color.WHITE);
+        avatar.setTextSize(21);
+        avatar.setTypeface(Typeface.DEFAULT_BOLD);
+        avatar.setGravity(Gravity.CENTER);
+        GradientDrawable circle = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(0, 220, 180), Color.rgb(36, 102, 255)});
+        circle.setShape(GradientDrawable.OVAL);
+        avatar.setBackground(circle);
+        hero.addView(avatar, new LinearLayout.LayoutParams(dp(58), dp(58)));
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("Otimizacao auxiliar • Android + Shizuku");
-        subtitle.setTextColor(Color.LTGRAY);
-        subtitle.setGravity(Gravity.CENTER);
-        subtitle.setPadding(0, 8, 0, 24);
-        root.addView(subtitle);
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        titles.setPadding(dp(14), 0, 0, 0);
+        TextView title = label("ULTRA LITE", 23, Color.WHITE, true);
+        TextView sub = label("GAME PERFORMANCE CENTER", 10, Color.rgb(115, 202, 218), true);
+        titles.addView(title); titles.addView(sub);
+        hero.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
+        root.addView(hero);
 
-        status = new TextView(this);
-        status.setTextColor(Color.YELLOW);
-        root.addView(status);
+        TextView tagline = label("Painel leve para preparar seu Free Fire.", 14, Color.LTGRAY, false);
+        tagline.setPadding(0, dp(14), 0, dp(18));
+        root.addView(tagline);
 
-        addButton(root, "Conectar / solicitar Shizuku", this::connect);
-        addButton(root, "Ativar desempenho — Free Fire",
-                () -> apply("com.dts.freefireth", "performance"));
-        addButton(root, "Ativar desempenho — Free Fire MAX",
-                () -> apply("com.dts.freefiremax", "performance"));
-        addButton(root, "Restaurar modo padrao (ambos)", this::restore);
+        LinearLayout statusCard = card();
+        TextView statusTitle = label("STATUS DO SISTEMA", 11, Color.rgb(115, 202, 218), true);
+        statusCard.addView(statusTitle);
+        status = label("Verificando Shizuku...", 14, Color.WHITE, true);
+        status.setPadding(0, dp(8), 0, 0);
+        statusCard.addView(status);
+        root.addView(statusCard);
 
-        TextView note = new TextView(this);
-        note.setText("O modo desempenho depende do suporte do Android e do fabricante. Este app nao altera arquivos internos do jogo.");
-        note.setTextColor(Color.LTGRAY);
-        note.setPadding(0, 18, 0, 12);
-        root.addView(note);
+        TextView games = label("ESCOLHA SEU JOGO", 12, Color.rgb(175, 190, 215), true);
+        games.setPadding(0, dp(22), 0, dp(8));
+        root.addView(games);
+        addAction(root, "FREE FIRE", "Ativar perfil de desempenho", () -> apply("com.dts.freefireth", "performance"));
+        addAction(root, "FREE FIRE MAX", "Ativar perfil de desempenho", () -> apply("com.dts.freefiremax", "performance"));
 
-        log = new TextView(this);
-        log.setTextColor(Color.WHITE);
-        log.setTextSize(13);
-        root.addView(log);
+        Button connect = button("CONECTAR / AUTORIZAR SHIZUKU", true);
+        connect.setOnClickListener(v -> connect());
+        root.addView(connect, matchWrap());
 
-        setContentView(root);
+        Button restore = button("RESTAURAR MODO PADRÃO", false);
+        restore.setOnClickListener(v -> restore());
+        root.addView(restore, matchWrap());
+
+        LinearLayout resultCard = card();
+        TextView rt = label("RESULTADO", 11, Color.rgb(115, 202, 218), true);
+        resultCard.addView(rt);
+        result = label("Aguardando uma ação.", 13, Color.WHITE, false);
+        result.setPadding(0, dp(8), 0, 0);
+        resultCard.addView(result);
+        LinearLayout.LayoutParams rp = matchWrap(); rp.topMargin = dp(16);
+        root.addView(resultCard, rp);
+
+        TextView foot = label("O Android precisa oferecer suporte ao modo de jogo. Este app nao altera arquivos do Free Fire nem garante aumento de FPS.", 11, Color.rgb(145, 155, 175), false);
+        foot.setPadding(dp(2), dp(18), dp(2), dp(4));
+        root.addView(foot);
+        setContentView(scroll);
         refresh();
     }
 
-    @Override
-    protected void onDestroy() {
+    private void addAction(LinearLayout root, String name, String description, Runnable action) {
+        LinearLayout box = card();
+        TextView n = label(name, 16, Color.WHITE, true);
+        TextView d = label(description, 12, Color.LTGRAY, false);
+        d.setPadding(0, dp(5), 0, dp(10));
+        box.addView(n); box.addView(d);
+        Button b = button("OTIMIZAR AGORA", true);
+        b.setOnClickListener(v -> action.run());
+        box.addView(b, matchWrap());
+        LinearLayout.LayoutParams p = matchWrap(); p.bottomMargin = dp(10);
+        root.addView(box, p);
+    }
+
+    private LinearLayout card() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(15), dp(16), dp(15));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(19, 29, 47)); bg.setCornerRadius(dp(17));
+        bg.setStroke(dp(1), Color.rgb(37, 57, 82));
+        box.setBackground(bg);
+        return box;
+    }
+
+    private Button button(String text, boolean primary) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextSize(12);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(primary ? Color.rgb(5, 18, 28) : Color.WHITE);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(primary ? Color.rgb(0, 220, 180) : Color.rgb(34, 48, 70));
+        bg.setCornerRadius(dp(12));
+        b.setBackground(bg);
+        b.setAllCaps(false);
+        return b;
+    }
+
+    private TextView label(String text, int size, int color, boolean bold) {
+        TextView v = new TextView(this);
+        v.setText(text); v.setTextSize(size); v.setTextColor(color);
+        if (bold) v.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return v;
+    }
+
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(-1, -2);
+    }
+    private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
+
+    @Override protected void onDestroy() {
         Shizuku.removeRequestPermissionResultListener(permissionListener);
-        if (serviceBinding) {
-            try {
-                Shizuku.unbindUserService(serviceArgs, serviceConnection, true);
-            } catch (Exception ignored) {
-            }
-        }
+        if (serviceBinding) try { Shizuku.unbindUserService(serviceArgs, serviceConnection, true); } catch (Exception ignored) {}
         super.onDestroy();
     }
 
-    private void addButton(LinearLayout root, String label, Runnable action) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setOnClickListener(view -> action.run());
-        root.addView(button);
-    }
-
     private void refresh() {
-        if (!Shizuku.pingBinder()) {
-            status.setText("Shizuku nao conectado. Inicie o servico no app Shizuku.");
-            return;
-        }
-        boolean granted = Shizuku.checkSelfPermission()
-                == PackageManager.PERMISSION_GRANTED;
-        status.setText(granted
-                ? "Shizuku conectado e autorizado."
-                : "Shizuku conectado — autorizacao necessaria.");
+        if (status == null) return;
+        if (!Shizuku.pingBinder()) status.setText("Shizuku desconectado — inicie o servico no app Shizuku.");
+        else status.setText(Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+            ? "Shizuku conectado e autorizado." : "Shizuku conectado — falta autorizar.");
     }
 
     private void connect() {
-        if (!Shizuku.pingBinder()) {
-            status.setText("Abra o Shizuku e inicie o servico primeiro.");
-            return;
-        }
-        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-            Shizuku.requestPermission(REQ);
-            return;
-        }
+        if (!Shizuku.pingBinder()) { status.setText("Abra Shizuku e inicie o servico primeiro."); return; }
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) { Shizuku.requestPermission(REQ); return; }
         connectCommandService();
     }
 
     private void connectCommandService() {
         if (commandService != null || serviceBinding) return;
         try {
-            serviceBinding = true;
-            status.setText("Conectando servico auxiliar...");
+            serviceBinding = true; status.setText("Conectando servico auxiliar...");
             Shizuku.bindUserService(serviceArgs, serviceConnection);
-        } catch (Exception exception) {
-            serviceBinding = false;
-            status.setText("Falha ao iniciar servico: " + exception.getMessage());
-        }
+        } catch (Exception e) { serviceBinding = false; status.setText("Falha ao conectar: " + e.getMessage()); }
     }
 
-    private void apply(String packageName, String mode) {
-        if (commandService == null) {
-            pendingPackage = packageName;
-            pendingMode = mode;
-            connect();
-            return;
-        }
-        executeMode(packageName, mode);
+    private void apply(String pkg, String mode) {
+        if (commandService == null) { pendingPackage = pkg; pendingMode = mode; connect(); return; }
+        executeMode(pkg, mode);
     }
 
     private void restore() {
-        if (commandService == null) {
-            pendingPackage = "both";
-            pendingMode = "standard";
-            connect();
-            return;
-        }
+        if (commandService == null) { pendingPackage = "both"; pendingMode = "standard"; connect(); return; }
         executeMode("com.dts.freefireth", "standard");
         executeMode("com.dts.freefiremax", "standard");
     }
 
-    private void executeMode(String packageName, String mode) {
-        if (commandService == null) {
-            log.setText("Servico auxiliar ainda nao esta pronto.");
-            return;
-        }
+    private void executeMode(String pkg, String mode) {
+        if (commandService == null) { result.setText("Conecte o Shizuku primeiro."); return; }
         new Thread(() -> {
             try {
-                String result;
-                if ("both".equals(packageName)) {
-                    result = commandService.setGameMode("standard", "com.dts.freefireth")
-                            + "\n" + commandService.setGameMode("standard", "com.dts.freefiremax");
-                } else {
-                    result = commandService.setGameMode(mode, packageName);
-                }
-                String finalResult = result;
-                runOnUiThread(() -> log.setText(finalResult));
-            } catch (Exception exception) {
-                String message = "Falha: " + exception.getMessage();
-                runOnUiThread(() -> log.setText(message));
+                String r = commandService.setGameMode(mode, pkg);
+                runOnUiThread(() -> result.setText(r));
+            } catch (Exception e) {
+                runOnUiThread(() -> result.setText("Falha: " + e.getMessage()));
             }
         }).start();
     }

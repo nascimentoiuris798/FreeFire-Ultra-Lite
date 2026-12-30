@@ -2,9 +2,14 @@ package com.freefire.ultralite;
 
 import android.os.RemoteException;
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.InputStreamReader;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
+/**
+ * Shizuku UserService. Runs as shell (or root) and applies Android Game Mode.
+ */
 public class CommandService extends ICommandService.Stub {
 
     public CommandService() {
@@ -14,48 +19,72 @@ public class CommandService extends ICommandService.Stub {
     @Override
     public String setGameMode(String mode, String packageName) throws RemoteException {
         if (!("performance".equals(mode) || "standard".equals(mode))) {
-            return "Modo nao permitido.";
+            return "ERRO: modo nao permitido.";
         }
         if (!("com.dts.freefireth".equals(packageName)
                 || "com.dts.freefiremax".equals(packageName))) {
-            return "Pacote nao permitido.";
+            return "ERRO: pacote nao permitido.";
         }
 
+        int sdk = android.os.Build.VERSION.SDK_INT;
+        if (sdk < 31) {
+            return "INCOMPATIVEL: Game Mode requer Android 12 ou superior. Android API: " + sdk;
+        }
+
+        File cmd = new File("/system/bin/cmd");
+        if (!cmd.exists() || !cmd.canExecute()) {
+            return "ERRO DO SISTEMA: /system/bin/cmd nao existe ou nao pode ser executado.";
+        }
+
+        Process process = null;
+        final AtomicReference<String> output = new AtomicReference<>("");
+        Thread readerThread = null;
         try {
-            Process process = new ProcessBuilder(
-                    "/system/bin/cmd", "game", "mode", mode, packageName)
+            process = new ProcessBuilder(
+                    cmd.getAbsolutePath(), "game", "mode", mode, packageName)
                     .redirectErrorStream(true)
                     .start();
 
+            final Process running = process;
+            readerThread = new Thread(() -> {
+                StringBuilder text = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(running.getInputStream()))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        if (text.length() < 6000) text.append(line).append('\\n');
+                    }
+                } catch (Exception ignored) { }
+                output.set(text.toString().trim());
+            }, "ultra-lite-command-output");
+            readerThread.start();
+
             if (!process.waitFor(12, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
-                return "Tempo esgotado: o Android nao respondeu ao comando de modo de jogo.";
+                return "TEMPO ESGOTADO: o Android nao respondeu ao comando Game Mode.";
             }
-
-            StringBuilder output = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream()))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    output.append(line).append('\n');
-                }
-            }
+            readerThread.join(1500);
 
             int exitCode = process.exitValue();
-            String message = "Pacote: " + packageName
-                    + "\nModo: " + mode
-                    + "\nCodigo: " + exitCode;
+            String details = output.get();
+            StringBuilder message = new StringBuilder();
+            message.append(exitCode == 0 ? "COMANDO CONCLUIDO" : "ANDROID RECUSOU O COMANDO");
+            message.append("\\nPacote: ").append(packageName);
+            message.append("\\nModo solicitado: ").append(mode);
+            message.append("\\nCodigo de saida: ").append(exitCode);
+            message.append("\\nAndroid API: ").append(sdk);
+            message.append("\\nUID do servico: ").append(android.os.Process.myUid());
+            if (!details.isEmpty()) message.append("\\nResposta: ").append(details);
+            else message.append("\\nResposta do sistema vazia.");
             if (exitCode != 0) {
-                message += "\\nO Android recusou o comando. Seu aparelho pode nao oferecer suporte ao Game Mode para este jogo.";
+                message.append("\\nO servico Shizuku executou, mas o Android nao aceitou o modo para este jogo.");
             }
-            if (output.length() > 0) {
-                message += "\n" + output;
-            } else {
-                message += "\nO sistema nao retornou detalhes.";
-            }
-            return message;
+            return message.toString();
         } catch (Exception exception) {
-            return "Falha ao executar: " + exception.getMessage();
+            return "FALHA AO EXECUTAR O COMANDO: "
+                    + exception.getClass().getSimpleName() + ": " + exception.getMessage();
+        } finally {
+            if (process != null && process.isAlive()) process.destroyForcibly();
         }
     }
 

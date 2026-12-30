@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
 
     private final Shizuku.UserServiceArgs serviceArgs =
         new Shizuku.UserServiceArgs(new ComponentName("com.freefire.ultralite", CommandService.class.getName()))
-            .daemon(false).tag("freefire-ultralite-command").version(1);
+            .daemon(false).tag("freefire-ultralite-command").version(2);
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
             if (requestCode == REQ) {
                 refresh();
                 if (grantResult == PackageManager.PERMISSION_GRANTED) connectCommandService();
-                else status.setText("Permissao Shizuku nao concedida.");
+                else { status.setText("Permissao Shizuku nao concedida."); if (result != null) result.setText("Sem permissao: autorize o Ultra Lite dentro do Shizuku e tente novamente."); }
             }
         });
 
@@ -199,21 +199,21 @@ public class MainActivity extends Activity {
     }
 
     private void connect() {
-        if (!Shizuku.pingBinder()) { status.setText("Abra Shizuku e inicie o servico primeiro."); return; }
-        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) { Shizuku.requestPermission(REQ); return; }
+        if (!Shizuku.pingBinder()) { status.setText("Shizuku desconectado — abra o Shizuku e inicie o servico."); if (result != null) result.setText("Nao foi possivel otimizar: o servico Shizuku nao esta ativo."); return; }
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) { if (result != null) result.setText("Aguardando autorizacao do Shizuku..."); Shizuku.requestPermission(REQ); return; }
         connectCommandService();
     }
 
     private void connectCommandService() {
         if (commandService != null || serviceBinding) return;
         try {
-            serviceBinding = true; status.setText("Conectando servico auxiliar...");
+            serviceBinding = true; status.setText("Conectando servico auxiliar..."); if (result != null) result.setText("Conectando ao servico de desempenho...");
             Shizuku.bindUserService(serviceArgs, serviceConnection);
-        } catch (Exception e) { serviceBinding = false; status.setText("Falha ao conectar: " + e.getMessage()); }
+        } catch (Exception e) { serviceBinding = false; status.setText("Falha ao conectar: " + e.getMessage()); if (result != null) result.setText("Falha ao iniciar o servico: " + e.getMessage()); }
     }
 
     private void apply(String pkg, String mode) {
-        if (commandService == null) { pendingPackage = pkg; pendingMode = mode; connect(); return; }
+        if (commandService == null) { pendingPackage = pkg; pendingMode = mode; if (result != null) result.setText("Preparando otimizacao. Verificando Shizuku..."); connect(); return; }
         executeMode(pkg, mode);
     }
 
@@ -224,7 +224,8 @@ public class MainActivity extends Activity {
     }
 
     private void executeMode(String pkg, String mode) {
-        if (commandService == null) { result.setText("Conecte o Shizuku primeiro."); return; }
+        if (commandService == null) { result.setText("Servico indisponivel. Abra o Shizuku, inicie-o e autorize o Ultra Lite."); return; }
+        result.setText("Enviando comando ao Android...");
         new Thread(() -> {
             try {
                 String r = commandService.setGameMode(mode, pkg);

@@ -1,38 +1,32 @@
 # Registro tecnico — FreeFire Ultra Lite
 
 ## 2026-12-30 — etapa 0.3.0
-- Objetivo mantido: APK auxiliar pequeno, sem dependencias visuais e sem servicos desnecessarios.
+- Objetivo: APK auxiliar pequeno, sem dependencias visuais e sem servicos desnecessarios.
 - R8/minificacao e reducao de recursos habilitados em debug e release.
 - Interface feita com widgets nativos Android.
 - Manifesto sem QUERY_ALL_PACKAGES e sem permissoes de armazenamento, internet ou notificacoes.
-- Dependencias Shizuku API 13.1.5 e Shizuku Provider 13.1.5. A dependencia Provider foi adicionada porque o Manifest declara rikka.shizuku.ShizukuProvider; apenas a API nao basta para fornecer essa classe.
-- Criado/confirmado app/proguard-rules.pro para preservar o ShizukuProvider declarado no Manifest.
-- Versao atualizada para 0.3.0 (versionCode 3).
-- CI compila APK debug e publica artefato de 14 dias.
+- Dependencias Shizuku API 13.1.5 e Shizuku Provider 13.1.5. O Provider e necessario porque o Manifest declara rikka.shizuku.ShizukuProvider.
+- Regra ProGuard presente para preservar o ShizukuProvider declarado no Manifest.
+- Versao 0.3.0 (versionCode 3).
+- CI configurado para compilar APK debug, mostrar tamanho/SHA-256 e publicar artefato por 14 dias.
+
+## Estado verificado
+- Arquivos de build, Manifest, codigo Java, workflow e regras ProGuard conferidos no repositorio.
+- AGP 8.7.3 com Gradle 8.9 e Java 17: combinacao compativel segundo a documentacao Android.
+- Consulta de execucoes para o commit mais recente nao retornou workflow run. Portanto, nao existe ainda APK compilado/tamanho/hash verificados nesta etapa. A tela Actions do GitHub precisa permitir a execucao; se necessario, iniciar manualmente em Actions > Build APK > Run workflow.
 
 ## Validacao pendente
-- Aguardar GitHub Actions concluir o build do commit desta etapa.
-- Conferir tamanho real e SHA-256 do APK.
-- Confirmar que o APK inclui Provider e instala sem erro.
-- Teste fisico de Shizuku e comando game mode ainda nao realizado.
-- Sem medicao real de FPS; nao prometer melhora de desempenho.
+- [ ] GitHub Actions concluir build com sucesso.
+- [ ] Conferir tamanho real e SHA-256 do APK.
+- [ ] Confirmar instalacao e abertura do APK.
+- [ ] Testar Shizuku e comando game mode em aparelho real.
+- [ ] Medir FPS/estabilidade antes e depois; nao ha ganho comprovado ainda.
 
-## Checklist tecnico
-- [x] Projeto Android Gradle com AGP 8.7.3 e Gradle 8.9 (versoes compativeis).
-- [x] Java 17 no workflow (requisito do AGP 8.x).
-- [x] R8 e shrinkResources habilitados.
-- [x] Provider Shizuku incluido como dependencia.
-- [x] ProGuard rules presente.
-- [x] Workflow de CI e upload de APK configurados.
-- [ ] Build verde no GitHub Actions.
-- [ ] APK instalado e testado em aparelho real.
-- [ ] Comparacao de tamanho e medicao de desempenho.
-
-## Pesquisa tecnica consultada
+## Pesquisa tecnica
 - Android Developers — R8 e otimizacao de apps: https://developer.android.com/topic/performance/app-optimization/enable-app-optimization
-- Android Developers — AGP 8.7 requer Gradle 8.9: https://developer.android.com/build/releases/about-agp
-- Android Developers — AGP 8.x requer JDK 17: https://developer.android.com/build/jdks
-- Shizuku API — a integracao requer API e Provider, e o Provider deve estar declarado no Manifest: https://github.com/RikkaApps/Shizuku-API
+- Android Developers — compatibilidade AGP/Gradle: https://developer.android.com/build/releases/about-agp
+- Android Developers — JDK para Android Gradle Plugin: https://developer.android.com/build/jdks
+- Shizuku API — dependencia API + Provider e declaracao do Provider no Manifest: https://github.com/RikkaApps/Shizuku-API
 
-## Limites
-O projeto e um app auxiliar. Nao modifica o pacote, assets, texturas ou bibliotecas do Free Fire. O modo de jogo Android pode nao ser suportado por todos os fabricantes/aparelhos e nao garante FPS maior.
+## Limites e escopo
+Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire, texturas, mapas, assets ou bibliotecas internas. O modo de jogo Android depende do fabricante/versao e nao garante FPS maior.

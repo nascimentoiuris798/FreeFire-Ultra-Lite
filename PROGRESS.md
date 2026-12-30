@@ -105,3 +105,10 @@ Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire,
 - Adicionada opcao de reinicializacao com confirmacao. A solicitacao e enviada pelo UserService Shizuku e o resultado informa se o Android aceitou ou recusou.
 - Incrementada a versao interna do UserService para 6; versionName 0.9.0 e versionCode 9 preservados.
 - Integracao ADB completa ainda requer cliente ADB compativel com pareamento TLS do Android.
+
+## 2026-12-30 — assistente ADB Wi-Fi por código
+- Adicionada tela assistente com campos para IP, porta de pareamento e código de seis dígitos, com validação local de formato.
+- O assistente explica como abrir "Parear dispositivo com código" e deixa explícito que ainda precisa de um cliente ADB host externo para executar o protocolo TLS; não simula pareamento nem armazena o código.
+- AOSP documenta que o host inicia `adb pair IP:PORT`, recebe o código e depois conecta ao endpoint TLS de depuração. O Shizuku/UserService não é, por si só, um cliente ADB host.
+- A integração ADB TLS nativa no app permanece pendente; requer incorporar/implementar o protocolo host (chaves, TLS e autenticação ADB), não apenas abrir um socket TCP.
+- Versão mantida em 0.9.0 / versionCode 9. A build automática foi disparada pela atualização do MainActivity.

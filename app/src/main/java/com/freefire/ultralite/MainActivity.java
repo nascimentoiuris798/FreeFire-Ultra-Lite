@@ -24,10 +24,11 @@ public class MainActivity extends Activity {
     private ICommandService commandService;
     private String pendingPackage, pendingMode;
     private boolean serviceBinding;
+    private boolean pendingReboot;
 
     private final Shizuku.UserServiceArgs serviceArgs =
         new Shizuku.UserServiceArgs(new ComponentName("com.freefire.ultralite", CommandService.class.getName()))
-            .daemon(false).tag("freefire-ultralite-command").processNameSuffix("command").version(5);
+            .daemon(false).tag("freefire-ultralite-command").processNameSuffix("command").version(6);
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -35,6 +36,7 @@ public class MainActivity extends Activity {
                 commandService = ICommandService.Stub.asInterface(binder);
                 serviceBinding = false;
                 refresh();
+                if (pendingReboot) { pendingReboot = false; requestDeviceReboot(); }
                 if (pendingPackage != null && pendingMode != null) {
                     String p = pendingPackage, m = pendingMode;
                     pendingPackage = null; pendingMode = null;
@@ -133,6 +135,21 @@ public class MainActivity extends Activity {
         Button restore = button("RESTAURAR MODO PADRÃO", false);
         restore.setOnClickListener(v -> restore());
         root.addView(restore, matchWrap());
+        LinearLayout adbCard = card();
+        adbCard.addView(label("DEPURAÇÃO SEM FIO (ADB)", 13, Color.rgb(115, 202, 218), true));
+        TextView adbInfo = label("Atalho para as Opções do desenvolvedor. Ative Depuração sem fio e faça o pareamento com código usando um computador ou outro dispositivo com ADB. O pareamento direto dentro deste app ainda não está disponível.", 12, Color.LTGRAY, false);
+        adbInfo.setPadding(0, dp(8), 0, dp(10));
+        adbCard.addView(adbInfo);
+        Button adbSettings = button("ABRIR CONFIGURAÇÕES ADB WI-FI", true);
+        adbSettings.setOnClickListener(v -> openWirelessDebuggingSettings());
+        adbCard.addView(adbSettings, matchWrap());
+        LinearLayout.LayoutParams ap = matchWrap(); ap.topMargin = dp(14);
+        root.addView(adbCard, ap);
+
+        Button reboot = button("REINICIAR CELULAR", false);
+        reboot.setOnClickListener(v -> confirmDeviceReboot());
+        LinearLayout.LayoutParams bp = matchWrap(); bp.topMargin = dp(10);
+        root.addView(reboot, bp);
 
         LinearLayout resultCard = card();
         TextView rt = label("RESULTADO", 11, Color.rgb(115, 202, 218), true);
@@ -220,6 +237,34 @@ public class MainActivity extends Activity {
             ? "Shizuku conectado e autorizado." : "Shizuku conectado — falta autorizar.");
     }
 
+    private void openWirelessDebuggingSettings() {
+        try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
+        catch (Exception e) { if (result != null) result.setText("Nao consegui abrir as Opcoes do desenvolvedor: " + e.getMessage()); }
+    }
+
+    private void confirmDeviceReboot() {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Reiniciar o celular?")
+            .setMessage("O aparelho sera reiniciado. Salve seus arquivos antes de continuar.")
+            .setNegativeButton("Cancelar", (d, w) -> d.dismiss())
+            .setPositiveButton("Reiniciar", (d, w) -> {
+                if (commandService != null) requestDeviceReboot();
+                else { pendingReboot = true; connect(); }
+            }).show();
+    }
+
+    private void requestDeviceReboot() {
+        if (commandService == null) { if (result != null) result.setText("Shizuku nao esta conectado; nao foi possivel solicitar reinicializacao."); return; }
+        if (result != null) result.setText("Solicitando reinicializacao ao Android...");
+        new Thread(() -> {
+            try {
+                String message = commandService.rebootDevice();
+                runOnUiThread(() -> { if (result != null) result.setText(message); });
+            } catch (Exception e) {
+                runOnUiThread(() -> { if (result != null) result.setText("Falha ao solicitar reinicializacao: " + e.getMessage()); });
+            }
+        }).start();
+    }
     private void connect() {
         if (!Shizuku.pingBinder()) { status.setText("Shizuku desconectado — abra o Shizuku e inicie o servico."); if (result != null) result.setText("Nao foi possivel otimizar: o servico Shizuku nao esta ativo."); return; }
         if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) { if (result != null) result.setText("Aguardando autorizacao do Shizuku..."); Shizuku.requestPermission(REQ); return; }

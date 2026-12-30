@@ -20,3 +20,11 @@
 - Corrigir qualquer erro real de compilacao reportado pelo Actions.
 - Medir tamanho e comportamento antes de decidir novas dependencias ou funcoes.
 - Nao prometer reducao de travamentos/FPS sem medicao.
+
+## Pesquisa tecnica consultada
+- Android Developers: R8 remove codigo nao utilizado e otimiza bytecode; a reducao de recursos depende de minificacao ativa. https://developer.android.com/topic/performance/app-optimization/enable-app-optimization
+- Android Developers: a reducao otimizada de recursos foi introduzida no AGP 8.12; este projeto ainda usa AGP 8.7.3, portanto nao habilitamos essa opcao sem atualizar e validar a cadeia de build. https://developer.android.com/blog/posts/improve-app-performance-with-optimized-resource-shrinking
+- Documentacao oficial do Shizuku: o provider precisa estar exportado, com multiprocess=false e permissao INTERACT_ACROSS_USERS_FULL. https://github.com/RikkaApps/Shizuku-API
+
+## Observacao sobre CI
+- Os arquivos foram enviados pelo conector GitHub. A consulta de execucoes por SHA ainda nao retornou uma execucao do Actions; por isso, compilacao e tamanho final do APK continuam NAO verificados. Se o GitHub nao iniciar o workflow automaticamente para esses commits, sera necessario iniciar Build APK manualmente em Actions > Build APK > Run workflow.

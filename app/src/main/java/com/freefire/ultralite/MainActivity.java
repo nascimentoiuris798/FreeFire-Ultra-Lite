@@ -366,7 +366,23 @@ public class MainActivity extends Activity {
         }).start();
     }
     private void connect() {
-        if (!Shizuku.pingBinder()) { status.setText("Shizuku desconectado — abra o Shizuku e inicie o servico."); if (result != null) result.setText("Nao foi possivel otimizar: o servico Shizuku nao esta ativo."); return; }
+        if (!Shizuku.pingBinder()) {
+            try {
+                if (UltraAdbConnectionManager.getInstance(this).isConnected()) {
+                    status.setText("ADB Wi-Fi conectado e autorizado.");
+                    if (pendingPackage != null && pendingMode != null) {
+                        String p = pendingPackage, m = pendingMode;
+                        pendingPackage = null; pendingMode = null;
+                        if ("both".equals(p)) { executeAdbMode("com.dts.freefireth", "standard"); executeAdbMode("com.dts.freefiremax", "standard"); }
+                        else executeAdbMode(p, m);
+                    } else if (result != null) result.setText("Usando a conexão ADB Wi-Fi autorizada.");
+                    return;
+                }
+            } catch (Exception ignored) {}
+            status.setText("Shizuku e ADB Wi-Fi desconectados.");
+            if (result != null) result.setText("Conecte pelo Shizuku ou use 'Conectar ADB Wi-Fi automaticamente' para autorizar este aparelho.");
+            return;
+        }
         if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) { if (result != null) result.setText("Aguardando autorizacao do Shizuku..."); Shizuku.requestPermission(REQ); return; }
         connectCommandService();
     }
@@ -435,8 +451,43 @@ public class MainActivity extends Activity {
         executeMode("com.dts.freefiremax", "standard");
     }
 
+    private void executeAdbMode(String pkg, String mode) {
+        if (android.os.Build.VERSION.SDK_INT < 30) {
+            result.setText("ADB Wi-Fi exige Android 11 ou superior.");
+            return;
+        }
+        result.setText("Enviando comando pelo ADB Wi-Fi...");
+        new Thread(() -> {
+            try {
+                UltraAdbConnectionManager manager = UltraAdbConnectionManager.getInstance(this);
+                if (!manager.isConnected()) throw new java.io.IOException("ADB Wi-Fi não está conectado. Faça o pareamento primeiro.");
+                String command = "shell:cmd game mode " + mode + " " + pkg;
+                io.github.muntashirakon.adb.AdbStream stream = manager.openStream(command);
+                java.io.InputStream input = stream.openInputStream();
+                java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+                byte[] buffer = new byte[1024];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                stream.close();
+                String response = output.toString("UTF-8").trim();
+                runOnUiThread(() -> {
+                    result.setText("Resposta do Android via ADB: " + (response.isEmpty() ? "comando enviado; sem texto de retorno." : response));
+                    if ("performance".equals(mode)) openGame(pkg);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> result.setText("Falha no comando ADB: " + e.getClass().getSimpleName() + ": " + e.getMessage()));
+            }
+        }, "ultra-lite-adb-command").start();
+    }
+
     private void executeMode(String pkg, String mode) {
-        if (commandService == null) { result.setText("Servico indisponivel. Abra o Shizuku, inicie-o e autorize o Ultra Lite."); return; }
+        if (commandService == null) {
+            try {
+                if (UltraAdbConnectionManager.getInstance(this).isConnected()) { executeAdbMode(pkg, mode); return; }
+            } catch (Exception ignored) {}
+            result.setText("Serviço indisponível. Conecte o Shizuku ou autorize o ADB Wi-Fi.");
+            return;
+        }
         result.setText("Enviando comando ao Android...");
         new Thread(() -> {
             try {

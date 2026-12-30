@@ -23,6 +23,15 @@
 - A documentação Android confirma o comando `cmd game mode [standard|performance|battery] PACOTE`; a disponibilidade e o efeito dependem do aparelho/Android.
 - Correção enviada ao branch main; build automático em andamento/aguardando disparo.
 
+
+## 2026-12-30 — etapa 0.7.0: diagnostico e robustez Shizuku
+- CommandService agora valida Android API 31+, existencia/permissao de execucao de `/system/bin/cmd`, pacote e modo antes de chamar Game Mode.
+- Leitura da saida do processo passou a ocorrer em thread separada para evitar bloqueio do pipe enquanto aguarda o processo.
+- Resultado agora mostra codigo de saida, API Android, UID do servico e resposta textual do sistema, diferenciando falha no servico de recusa do Game Mode.
+- MainActivity registra eventos de Binder recebido/perdido, atualiza status ao voltar para a tela e valida Binder/permissao antes de tentar bind.
+- Versao do UserService incrementada para 3 para forcar recriacao do processo auxiliar; app atualizado para 0.7.0 / versionCode 7.
+- Ainda e necessario instalar e testar em aparelho real; compilacao nao prova suporte do fabricante ao Game Mode.
+
 ## Validacao pendente
 - [ ] Build release verde.
 - [ ] Conferir tamanho e SHA-256 do APK.

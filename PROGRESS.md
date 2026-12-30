@@ -77,3 +77,12 @@ Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire,
 - Confirmação do usuário: o nome correto da versão é **0.9.0** (zero ponto nove ponto zero).
 - Manter `versionName '0.9.0'` durante os testes; não usar `0.9000`.
 - Não avançar para 1.0 até decisão explícita de publicação.
+
+
+## 2026-12-30 — diagnóstico Game Mode e abertura automática
+- Relato do teste real: Shizuku/UserService iniciou corretamente, mas o Android recusou `cmd game mode performance` para o pacote do jogo.
+- A documentação/AOSP confirma que `cmd game mode` só aceita modos que o Android reconhece como suportados para aquele pacote; portanto, a recusa pode ser ausência de suporte Game Mode para o Free Fire neste firmware, não falha do Shizuku.
+- Adicionada consulta diagnóstica `cmd game list-modes <pacote>` antes da tentativa, sem alterar configurações do sistema; a resposta e o código de saída serão exibidos no resultado.
+- Ajustado o fluxo: após tentar aplicar o modo performance, o app tentará abrir o jogo automaticamente mesmo se o Android recusar o modo.
+- Não forçar `device_config game_overlay` nem aplicar downscale/FPS às cegas; primeiro identificar os modos que o Android anuncia para o pacote.
+- Versão mantida em 0.9.0 / versionCode 9; build e validação no aparelho pendentes.

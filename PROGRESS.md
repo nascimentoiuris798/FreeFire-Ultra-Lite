@@ -86,3 +86,15 @@ Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire,
 - Ajustado o fluxo: após tentar aplicar o modo performance, o app tentará abrir o jogo automaticamente mesmo se o Android recusar o modo.
 - Não forçar `device_config game_overlay` nem aplicar downscale/FPS às cegas; primeiro identificar os modos que o Android anuncia para o pacote.
 - Versão mantida em 0.9.0 / versionCode 9; build e validação no aparelho pendentes.
+
+
+## 2026-12-30 — nova tentativa Game Mode 0.9.0
+- Refatorado CommandService para consultar `device_config get game_overlay` antes de solicitar Performance.
+- Quando nao existe configuracao para o pacote, tenta cadastrar a intervencao documentada pelo AOSP: `mode=2,downscaleFactor=0.9` (escala conservadora de 90%).
+- Se ja existe configuracao, preserva as entradas existentes e acrescenta somente a entrada Performance quando ela ainda nao existe; nunca sobrescreve uma entrada Performance existente.
+- Confere a leitura da configuracao apos a tentativa e exibe no painel se foi cadastrada, preservada ou recusada pelo firmware.
+- Em seguida consulta `cmd game list-modes` e tenta `cmd game mode performance`.
+- A escala 90% pode deixar a imagem ligeiramente menos nítida; a intervencao so atua quando o modo Performance esta ativo. O botao de modo padrao continua a solicitar STANDARD, mas nao apaga a configuracao cadastrada.
+- Incrementada a versao interna do Shizuku UserService para 5 para garantir que o processo auxiliar seja recriado.
+- Versao do app mantida em 0.9.0 / versionCode 9.
+- Pendente: compilacao e teste no Samsung real. Build verde nao comprova que o firmware permita gravar device_config nem que aplique a intervencao.

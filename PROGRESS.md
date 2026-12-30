@@ -16,6 +16,13 @@
 - Run 29: substituicao por UserService compilou ate a etapa AIDL; erro encontrado: AIDL exige que todos os metodos tenham IDs de transacao ou nenhum. A interface foi corrigida atribuindo ID 1 a setGameMode e mantendo o ID reservado destroy=16777114.
 - Proxima execucao precisa validar o AIDL e o Java do UserService.
 
+## 2026-12-30 — correção diagnóstica 0.6.1
+- Incrementada a versão do Shizuku UserService para forçar recriação do processo auxiliar após atualização.
+- Melhoradas as mensagens na tela: Shizuku desligado, permissão negada, conexão pendente e falha ao iniciar o serviço agora aparecem no painel de resultado.
+- Comando do Game Mode passou a usar caminho absoluto `/system/bin/cmd`, limite de 12 segundos e mensagem específica quando o Android rejeita o modo.
+- A documentação Android confirma o comando `cmd game mode [standard|performance|battery] PACOTE`; a disponibilidade e o efeito dependem do aparelho/Android.
+- Correção enviada ao branch main; build automático em andamento/aguardando disparo.
+
 ## Validacao pendente
 - [ ] Build release verde.
 - [ ] Conferir tamanho e SHA-256 do APK.

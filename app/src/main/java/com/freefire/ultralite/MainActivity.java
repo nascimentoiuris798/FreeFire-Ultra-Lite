@@ -13,6 +13,7 @@ import android.os.IBinder;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -137,12 +138,16 @@ public class MainActivity extends Activity {
         root.addView(restore, matchWrap());
         LinearLayout adbCard = card();
         adbCard.addView(label("DEPURAÇÃO SEM FIO (ADB)", 13, Color.rgb(115, 202, 218), true));
-        TextView adbInfo = label("Atalho para as Opções do desenvolvedor. Ative Depuração sem fio e faça o pareamento com código usando um computador ou outro dispositivo com ADB. O pareamento direto dentro deste app ainda não está disponível.", 12, Color.LTGRAY, false);
+        TextView adbInfo = label("Assistente de pareamento: informe o endereço, a porta e o código exibidos pelo Android. O Ultra Lite valida os dados e orienta o pareamento por um cliente ADB host; esta versão ainda não implementa o protocolo ADB TLS dentro do próprio app.", 12, Color.LTGRAY, false);
         adbInfo.setPadding(0, dp(8), 0, dp(10));
         adbCard.addView(adbInfo);
         Button adbSettings = button("ABRIR CONFIGURAÇÕES ADB WI-FI", true);
         adbSettings.setOnClickListener(v -> openWirelessDebuggingSettings());
         adbCard.addView(adbSettings, matchWrap());
+        Button adbPair = button("ASSISTENTE DE PAREAMENTO POR CÓDIGO", false);
+        adbPair.setOnClickListener(v -> showAdbPairingAssistant());
+        LinearLayout.LayoutParams adbPairParams = matchWrap(); adbPairParams.topMargin = dp(8);
+        adbCard.addView(adbPair, adbPairParams);
         LinearLayout.LayoutParams ap = matchWrap(); ap.topMargin = dp(14);
         root.addView(adbCard, ap);
 
@@ -240,6 +245,49 @@ public class MainActivity extends Activity {
     private void openWirelessDebuggingSettings() {
         try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
         catch (Exception e) { if (result != null) result.setText("Nao consegui abrir as Opcoes do desenvolvedor: " + e.getMessage()); }
+    }
+
+
+    private void showAdbPairingAssistant() {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(8), dp(4), dp(8), dp(4));
+        EditText address = new EditText(this);
+        address.setSingleLine(true);
+        address.setHint("IP do celular, exemplo: 192.168.1.20");
+        form.addView(address, matchWrap());
+        EditText port = new EditText(this);
+        port.setSingleLine(true);
+        port.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        port.setHint("Porta de pareamento");
+        form.addView(port, matchWrap());
+        EditText code = new EditText(this);
+        code.setSingleLine(true);
+        code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        code.setHint("Código de pareamento (6 dígitos)");
+        form.addView(code, matchWrap());
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Assistente ADB Wi-Fi")
+            .setMessage("Na tela Depuração sem fio, toque em Parear dispositivo com código. O IP, a porta e o código aparecem temporariamente.")
+            .setView(form)
+            .setNegativeButton("Cancelar", (d, w) -> d.dismiss())
+            .setPositiveButton("VALIDAR DADOS", (d, w) -> {
+                String host = address.getText().toString().trim();
+                String pairingPort = port.getText().toString().trim();
+                String pairingCode = code.getText().toString().trim();
+                boolean validHost = host.matches("[0-9a-fA-F:.]+");
+                boolean validPort = pairingPort.matches("[0-9]{1,5}") &&
+                    Integer.parseInt(pairingPort) > 0 && Integer.parseInt(pairingPort) <= 65535;
+                if (!validHost || !validPort || !pairingCode.matches("[0-9]{6}")) {
+                    result.setText("Dados inválidos. Confira o IP, a porta (1 a 65535) e o código de seis dígitos.");
+                    return;
+                }
+                result.setText("Dados conferidos. Host: " + host + ":" + pairingPort
+                    + "\\nO pareamento TLS ainda precisa ser iniciado por um cliente ADB host externo. "
+                    + "O código é temporário e não foi enviado nem armazenado pelo Ultra Lite. "
+                    + "\\nMantenha os dois dispositivos na mesma rede Wi-Fi e use: adb pair "
+                    + host + ":" + pairingPort + " ; quando o cliente pedir, digite o código informado.");
+            }).show();
     }
 
     private void confirmDeviceReboot() {

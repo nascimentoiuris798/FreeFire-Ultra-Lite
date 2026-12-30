@@ -1,6 +1,6 @@
 package com.freefire.ultralite;
 
 interface ICommandService {
-    String setGameMode(String mode, String packageName);
+    String setGameMode(String mode, String packageName) = 1;
     void destroy() = 16777114;
 }

@@ -1,20 +1,20 @@
 # FreeFire Ultra Lite
 
-APK auxiliar para aplicar o modo de jogo do Android (Game Mode) ao Free Fire e Free Fire MAX por meio do Shizuku.
+Aplicativo auxiliar Android, pequeno e independente, para tentar selecionar o modo de jogo do sistema para Free Fire / Free Fire MAX usando Shizuku.
 
-## O que faz
-- Solicita autorização pelo Shizuku.
-- Tenta ativar `performance` para `com.dts.freefireth` (Free Fire) ou `com.dts.freefiremax` (Free Fire MAX).
-- Permite restaurar o modo `standard`.
-- Não modifica APKs, recursos internos, texturas ou mecanismos antitrapaça.
+## Otimizacoes de tamanho do APK
+- R8 com otimizacao e remocao de codigo nao utilizado.
+- Reducao de recursos nao utilizados (shrinkResources).
+- Sem bibliotecas visuais extras; interface feita com componentes nativos do Android.
+- Manifesto enxuto, sem a permissao ampla QUERY_ALL_PACKAGES.
 
-## Requisitos
-- Android 6.0 ou superior.
-- Shizuku instalado e iniciado pelo método compatível com o aparelho.
-- Autorização do usuário para este app no Shizuku.
-- O fabricante/versão do Android precisa oferecer suporte ao comando `cmd game mode`. Em aparelhos sem suporte, o comando pode falhar sem alterar o jogo.
+## Funcoes
+- Verifica conexao e autorizacao do Shizuku.
+- Tenta ativar o modo performance para Free Fire (com.dts.freefireth) ou Free Fire MAX (com.dts.freefiremax).
+- Permite restaurar o modo standard.
 
-## Compilar
-O GitHub Actions compila automaticamente um APK de depuração a cada envio para `main`. O arquivo fica em **Actions → Build APK → Artifacts**.
+## Limites importantes
+Este projeto e um app auxiliar: nao modifica o APK original do Free Fire, texturas, mapas ou arquivos internos do jogo. O comando de modo de jogo depende do suporte da versao do Android e do fabricante. Nao ha garantia de aumento de FPS; o resultado precisa ser medido no aparelho.
 
-> O modo desempenho não garante aumento de FPS: o efeito depende do suporte do sistema e do hardware. Teste e compare no mesmo cenário.
+## Compilacao
+O GitHub Actions executa gradle assembleDebug em cada push para main e publica o APK como artefato temporario (14 dias), em Actions > Build APK > Artifacts.

@@ -122,3 +122,14 @@ Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire,
 - Adicionadas dependências JitPack, certificado X.509 e HiddenApiBypass, além das permissões de rede.
 - Versão candidata alterada para 1.0.0 / versionCode 10; só considerar estável depois de build bem-sucedido e teste real de pareamento no aparelho.
 - Limitação atual: o pareamento autoriza a identidade ADB do app; a conexão TLS de sessão e a execução de comandos pelo ADB ainda precisam ser validadas/ligadas ao fluxo híbrido. Não confundir pareamento bem-sucedido com execução de comandos.
+
+
+## 2026-12-30 — etapa 1.0.1: ADB Wi-Fi automático e notificação
+- Removidos os campos manuais de IP e porta; a tela solicita apenas o código de seis dígitos do pareamento.
+- Implementada descoberta automática do serviço mDNS `_adb-tls-pairing._tcp.`, resolução do endereço/porta e pareamento TLS.
+- Após parear, o app tenta conectar automaticamente à sessão ADB TLS usando a descoberta mDNS da biblioteca.
+- Criado serviço em primeiro plano com notificação persistente de ADB Wi-Fi ativo.
+- O fluxo de otimização agora pode usar a sessão ADB autorizada como alternativa ao Shizuku para solicitar `cmd game mode` para os pacotes oficiais do Free Fire.
+- Adicionada solicitação de permissão de notificações no Android 13+.
+- Versão 1.0.1 / versionCode 11.
+- Pendente: validar build, testar descoberta/pareamento/conexão e execução real no aparelho. O firmware pode recusar o Game Mode mesmo quando ADB estiver conectado.

@@ -55,3 +55,12 @@ Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire,
 - Se o jogo nao estiver instalado, mostra uma mensagem clara com o pacote verificado em vez de tentar enviar um comando inutil.
 - Versao 0.8.0 / versionCode 8.
 - Ainda depende do teste no aparelho: o comando pode ser aceito sem que o fabricante aplique qualquer melhoria perceptivel.
+
+
+## 2026-12-30 — correção crítica 0.9.0: inicialização do UserService Shizuku
+- Investigação do código e da documentação oficial do Shizuku encontrou a provável causa do botão não avançar: `UserServiceArgs` não definia `processNameSuffix`.
+- Na API Shizuku 13.x, esse campo é obrigatório; sem ele, `bindUserService` pode falhar antes de iniciar o serviço auxiliar. Isso explica por que a conexão principal do Shizuku aparecia ativa, mas a ação de otimização não chegava ao comando.
+- Adicionado `.processNameSuffix("command")` aos argumentos do UserService.
+- Incrementada a versão do UserService para 4 para forçar a recriação do processo auxiliar.
+- Incrementada a versão do app para 0.9.0 / versionCode 9.
+- Build automática e teste no aparelho ainda pendentes; não declarar resolvido até confirmação real.

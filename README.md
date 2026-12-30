@@ -5,15 +5,16 @@ Aplicativo auxiliar Android, pequeno e independente, para tentar selecionar o mo
 ## Otimizacoes
 - APK release compilado com R8/minificacao e remocao de recursos nao utilizados.
 - Interface feita com componentes nativos do Android.
-- Sem bibliotecas visuais, servicos permanentes ou permissoes amplas desnecessarias.
+- Sem bibliotecas visuais ou servicos permanentes.
 - Metadados de dependencias removidos do APK.
 - Dependencias externas limitadas a Shizuku API e Provider.
 
 ## Funcoes
 - Verifica conexao e autorizacao do Shizuku.
+- Usa Shizuku UserService (API recomendada) para executar comandos permitidos.
 - Tenta ativar o modo performance para Free Fire (com.dts.freefireth) ou Free Fire MAX (com.dts.freefiremax).
 - Permite restaurar o modo standard.
-- Atualiza a tela quando a permissao Shizuku e concedida ou negada.
+- Restringe os comandos a esses dois pacotes e aos modos performance/standard.
 
 ## Requisitos
 - Android 7.0 ou superior (minSdk 24, exigido pela Shizuku API 13.1.5).

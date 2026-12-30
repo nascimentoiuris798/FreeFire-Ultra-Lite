@@ -46,6 +46,18 @@ public class MainActivity extends Activity {
         }
     };
 
+    private final Shizuku.OnBinderReceivedListener binderReceivedListener = () -> runOnUiThread(() -> {
+        refresh();
+        if (result != null) result.setText("Shizuku detectado. Toque em conectar para iniciar o servico auxiliar.");
+    });
+
+    private final Shizuku.OnBinderDeadListener binderDeadListener = () -> runOnUiThread(() -> {
+        commandService = null;
+        serviceBinding = false;
+        if (status != null) status.setText("Conexao Shizuku perdida. Reinicie o servico no app Shizuku.");
+        if (result != null) result.setText("O Binder do Shizuku foi desconectado.");
+    });
+
     private final Shizuku.OnRequestPermissionResultListener permissionListener =
         (requestCode, grantResult) -> runOnUiThread(() -> {
             if (requestCode == REQ) {
@@ -60,6 +72,8 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(8, 13, 24));
         getWindow().setNavigationBarColor(Color.rgb(8, 13, 24));
         Shizuku.addRequestPermissionResultListener(permissionListener);
+        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener);
+        Shizuku.addBinderDeadListener(binderDeadListener);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -187,8 +201,15 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         Shizuku.removeRequestPermissionResultListener(permissionListener);
+        Shizuku.removeBinderReceivedListener(binderReceivedListener);
+        Shizuku.removeBinderDeadListener(binderDeadListener);
         if (serviceBinding) try { Shizuku.unbindUserService(serviceArgs, serviceConnection, true); } catch (Exception ignored) {}
         super.onDestroy();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        refresh();
     }
 
     private void refresh() {
@@ -205,11 +226,21 @@ public class MainActivity extends Activity {
     }
 
     private void connectCommandService() {
+        if (!Shizuku.pingBinder()) {
+            serviceBinding = false;
+            if (result != null) result.setText("Shizuku desconectado. Inicie o servico Shizuku e tente novamente.");
+            return;
+        }
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            serviceBinding = false;
+            if (result != null) result.setText("Permissao Shizuku ausente. Autorize o Ultra Lite no Shizuku.");
+            return;
+        }
         if (commandService != null || serviceBinding) return;
         try {
             serviceBinding = true; status.setText("Conectando servico auxiliar..."); if (result != null) result.setText("Conectando ao servico de desempenho...");
             Shizuku.bindUserService(serviceArgs, serviceConnection);
-        } catch (Exception e) { serviceBinding = false; status.setText("Falha ao conectar: " + e.getMessage()); if (result != null) result.setText("Falha ao iniciar o servico: " + e.getMessage()); }
+        } catch (Throwable e) { serviceBinding = false; status.setText("Falha ao conectar: " + e.getMessage()); if (result != null) result.setText("Falha ao iniciar o servico: " + e.getMessage()); }
     }
 
     private void apply(String pkg, String mode) {

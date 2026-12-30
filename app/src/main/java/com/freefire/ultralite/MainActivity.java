@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -243,9 +244,44 @@ public class MainActivity extends Activity {
         } catch (Throwable e) { serviceBinding = false; status.setText("Falha ao conectar: " + e.getMessage()); if (result != null) result.setText("Falha ao iniciar o servico: " + e.getMessage()); }
     }
 
+    private String installedGameName(String pkg) {
+        try {
+            ApplicationInfo info = getPackageManager().getApplicationInfo(pkg, 0);
+            CharSequence label = getPackageManager().getApplicationLabel(info);
+            return label == null ? pkg : label.toString();
+        } catch (PackageManager.NameNotFoundException e) {
+            return null;
+        }
+    }
+
     private void apply(String pkg, String mode) {
-        if (commandService == null) { pendingPackage = pkg; pendingMode = mode; if (result != null) result.setText("Preparando otimizacao. Verificando Shizuku..."); connect(); return; }
+        String gameName = installedGameName(pkg);
+        if (gameName == null) {
+            if (result != null) result.setText("JOGO NAO ENCONTRADO: este pacote do Free Fire nao esta instalado. Instale o jogo oficial e tente novamente.\nPacote verificado: " + pkg);
+            return;
+        }
+        if (result != null) result.setText("Jogo detectado: " + gameName + "\nPacote: " + pkg + "\nVerificando Shizuku e preparando o comando...");
+        if (commandService == null) {
+            pendingPackage = pkg;
+            pendingMode = mode;
+            connect();
+            return;
+        }
         executeMode(pkg, mode);
+    }
+
+    private void openGame(String pkg) {
+        try {
+            android.content.Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (launch == null) {
+                result.setText("Modo enviado ao Android, mas nao encontrei uma tela de inicio para o jogo. Abra-o manualmente.");
+                return;
+            }
+            launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(launch);
+        } catch (Exception e) {
+            result.setText("Comando enviado. Nao consegui abrir o jogo automaticamente: " + e.getMessage());
+        }
     }
 
     private void restore() {
@@ -260,7 +296,13 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 String r = commandService.setGameMode(mode, pkg);
-                runOnUiThread(() -> result.setText(r));
+                runOnUiThread(() -> {
+                    result.setText(r);
+                    if (r != null && r.startsWith("COMANDO CONCLUIDO") && "performance".equals(mode)) {
+                        result.append("\nAbrindo o jogo detectado...");
+                        openGame(pkg);
+                    }
+                });
             } catch (Exception e) {
                 runOnUiThread(() -> result.setText("Falha: " + e.getMessage()));
             }

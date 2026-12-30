@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         root.addView(restore, matchWrap());
         LinearLayout adbCard = card();
         adbCard.addView(label("DEPURAÇÃO SEM FIO (ADB)", 13, Color.rgb(115, 202, 218), true));
-        TextView adbInfo = label("Assistente de pareamento: informe o endereço, a porta e o código exibidos pelo Android. O Ultra Lite valida os dados e orienta o pareamento por um cliente ADB host; esta versão ainda não implementa o protocolo ADB TLS dentro do próprio app.", 12, Color.LTGRAY, false);
+        TextView adbInfo = label("Pareamento ADB Wi-Fi nativo: informe o IP, a porta de pareamento e o código de seis dígitos exibidos pelo Android. O Ultra Lite executa o pareamento TLS diretamente no aparelho.", 12, Color.LTGRAY, false);
         adbInfo.setPadding(0, dp(8), 0, dp(10));
         adbCard.addView(adbInfo);
         Button adbSettings = button("ABRIR CONFIGURAÇÕES ADB WI-FI", true);
@@ -282,12 +282,27 @@ public class MainActivity extends Activity {
                     result.setText("Dados inválidos. Confira o IP, a porta (1 a 65535) e o código de seis dígitos.");
                     return;
                 }
-                result.setText("Dados conferidos. Host: " + host + ":" + pairingPort
-                    + "\\nO pareamento TLS ainda precisa ser iniciado por um cliente ADB host externo. "
-                    + "O código é temporário e não foi enviado nem armazenado pelo Ultra Lite. "
-                    + "\\nMantenha os dois dispositivos na mesma rede Wi-Fi e use: adb pair "
-                    + host + ":" + pairingPort + " ; quando o cliente pedir, digite o código informado.");
+                pairAdbWifi(host, Integer.parseInt(pairingPort), pairingCode);
             }).show();
+    }
+
+
+    private void pairAdbWifi(String host, int port, String code) {
+        if (android.os.Build.VERSION.SDK_INT < 30) {
+            result.setText("ADB Wi-Fi com pareamento por código exige Android 11 ou superior.");
+            return;
+        }
+        result.setText("Iniciando pareamento ADB TLS com " + host + ":" + port + "...");
+        new Thread(() -> {
+            try {
+                boolean paired = UltraAdbConnectionManager.getInstance(this).pair(host, port, code);
+                runOnUiThread(() -> result.setText(paired
+                    ? "PAREAMENTO ADB CONCLUÍDO! O Android aceitou a chave deste Ultra Lite. Agora o dispositivo está pareado; a conexão ADB de sessão será estabelecida separadamente."
+                    : "O pareamento ADB não foi confirmado. Confira se o código ainda está válido, se a porta é a porta de PAREAMENTO e se ambos estão na mesma rede."));
+            } catch (Exception e) {
+                runOnUiThread(() -> result.setText("Falha no pareamento ADB: " + e.getClass().getSimpleName() + ": " + e.getMessage()));
+            }
+        }, "ultra-lite-adb-pair").start();
     }
 
     private void confirmDeviceReboot() {

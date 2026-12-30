@@ -17,6 +17,9 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
+import android.content.Context;
 import rikka.shizuku.Shizuku;
 
 public class MainActivity extends Activity {
@@ -138,13 +141,13 @@ public class MainActivity extends Activity {
         root.addView(restore, matchWrap());
         LinearLayout adbCard = card();
         adbCard.addView(label("DEPURAÇÃO SEM FIO (ADB)", 13, Color.rgb(115, 202, 218), true));
-        TextView adbInfo = label("Pareamento ADB Wi-Fi nativo: informe o IP, a porta de pareamento e o código de seis dígitos exibidos pelo Android. O Ultra Lite executa o pareamento TLS diretamente no aparelho.", 12, Color.LTGRAY, false);
+        TextView adbInfo = label("Conexão automática: o app encontra o serviço ADB Wi-Fi sozinho. Você só precisa ativar a Depuração sem fio e informar o código de pareamento do Android. Depois, o Ultra Lite conecta e mostra uma notificação enquanto o serviço estiver ativo.", 12, Color.LTGRAY, false);
         adbInfo.setPadding(0, dp(8), 0, dp(10));
         adbCard.addView(adbInfo);
         Button adbSettings = button("ABRIR CONFIGURAÇÕES ADB WI-FI", true);
         adbSettings.setOnClickListener(v -> openWirelessDebuggingSettings());
         adbCard.addView(adbSettings, matchWrap());
-        Button adbPair = button("ASSISTENTE DE PAREAMENTO POR CÓDIGO", false);
+        Button adbPair = button("CONECTAR ADB WI-FI AUTOMATICAMENTE", false);
         adbPair.setOnClickListener(v -> showAdbPairingAssistant());
         LinearLayout.LayoutParams adbPairParams = matchWrap(); adbPairParams.topMargin = dp(8);
         adbCard.addView(adbPair, adbPairParams);
@@ -249,60 +252,94 @@ public class MainActivity extends Activity {
 
 
     private void showAdbPairingAssistant() {
-        LinearLayout form = new LinearLayout(this);
-        form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(8), dp(4), dp(8), dp(4));
-        EditText address = new EditText(this);
-        address.setSingleLine(true);
-        address.setHint("IP do celular, exemplo: 192.168.1.20");
-        form.addView(address, matchWrap());
-        EditText port = new EditText(this);
-        port.setSingleLine(true);
-        port.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        port.setHint("Porta de pareamento");
-        form.addView(port, matchWrap());
+        if (android.os.Build.VERSION.SDK_INT < 30) {
+            result.setText("Depuração sem fio com pareamento automático exige Android 11 ou superior.");
+            return;
+        }
         EditText code = new EditText(this);
         code.setSingleLine(true);
         code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         code.setHint("Código de pareamento (6 dígitos)");
-        form.addView(code, matchWrap());
         new android.app.AlertDialog.Builder(this)
-            .setTitle("Assistente ADB Wi-Fi")
-            .setMessage("Na tela Depuração sem fio, toque em Parear dispositivo com código. O IP, a porta e o código aparecem temporariamente.")
-            .setView(form)
+            .setTitle("Conectar ADB Wi-Fi")
+            .setMessage("Ative a Depuração sem fio nas Opções do desenvolvedor e escolha 'Parear dispositivo com código'. O Ultra Lite vai localizar IP e porta automaticamente. Digite somente o código de seis dígitos.")
+            .setView(code)
             .setNegativeButton("Cancelar", (d, w) -> d.dismiss())
-            .setPositiveButton("VALIDAR DADOS", (d, w) -> {
-                String host = address.getText().toString().trim();
-                String pairingPort = port.getText().toString().trim();
+            .setPositiveButton("CONECTAR", (d, w) -> {
                 String pairingCode = code.getText().toString().trim();
-                boolean validHost = host.matches("[0-9a-fA-F:.]+");
-                boolean validPort = pairingPort.matches("[0-9]{1,5}") &&
-                    Integer.parseInt(pairingPort) > 0 && Integer.parseInt(pairingPort) <= 65535;
-                if (!validHost || !validPort || !pairingCode.matches("[0-9]{6}")) {
-                    result.setText("Dados inválidos. Confira o IP, a porta (1 a 65535) e o código de seis dígitos.");
+                if (!pairingCode.matches("[0-9]{6}")) {
+                    result.setText("Digite o código de seis dígitos exibido pelo Android.");
                     return;
                 }
-                pairAdbWifi(host, Integer.parseInt(pairingPort), pairingCode);
+                discoverAndPairAdb(pairingCode);
             }).show();
     }
 
-
-    private void pairAdbWifi(String host, int port, String code) {
-        if (android.os.Build.VERSION.SDK_INT < 30) {
-            result.setText("ADB Wi-Fi com pareamento por código exige Android 11 ou superior.");
-            return;
-        }
-        result.setText("Iniciando pareamento ADB TLS com " + host + ":" + port + "...");
+    private void discoverAndPairAdb(String code) {
+        result.setText("Procurando automaticamente o serviço de pareamento ADB Wi-Fi...");
         new Thread(() -> {
-            try {
-                boolean paired = UltraAdbConnectionManager.getInstance(this).pair(host, port, code);
-                runOnUiThread(() -> result.setText(paired
-                    ? "PAREAMENTO ADB CONCLUÍDO! O Android aceitou a chave deste Ultra Lite. Agora o dispositivo está pareado; a conexão ADB de sessão será estabelecida separadamente."
-                    : "O pareamento ADB não foi confirmado. Confira se o código ainda está válido, se a porta é a porta de PAREAMENTO e se ambos estão na mesma rede."));
-            } catch (Exception e) {
-                runOnUiThread(() -> result.setText("Falha no pareamento ADB: " + e.getClass().getSimpleName() + ": " + e.getMessage()));
+            NsdManager nsd = (NsdManager) getSystemService(Context.NSD_SERVICE);
+            if (nsd == null) {
+                runOnUiThread(() -> result.setText("Este Android não disponibilizou a descoberta de serviços de rede."));
+                return;
             }
-        }, "ultra-lite-adb-pair").start();
+            final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+            final java.util.concurrent.atomic.AtomicReference<NsdServiceInfo> found = new java.util.concurrent.atomic.AtomicReference<>();
+            final java.util.concurrent.atomic.AtomicReference<String> error = new java.util.concurrent.atomic.AtomicReference<>();
+            final NsdManager.DiscoveryListener listener = new NsdManager.DiscoveryListener() {
+                @Override public void onDiscoveryStarted(String type) {}
+                @Override public void onServiceFound(NsdServiceInfo service) {
+                    if ("_adb-tls-pairing._tcp.".equals(service.getServiceType()) ||
+                        service.getServiceType().contains("_adb-tls-pairing")) {
+                        nsd.resolveService(service, new NsdManager.ResolveListener() {
+                            @Override public void onResolveFailed(NsdServiceInfo s, int e) {
+                                error.set("Não foi possível localizar o serviço de pareamento (erro " + e + ").");
+                                latch.countDown();
+                            }
+                            @Override public void onServiceResolved(NsdServiceInfo s) {
+                                found.set(s);
+                                latch.countDown();
+                            }
+                        });
+                    }
+                }
+                @Override public void onServiceLost(NsdServiceInfo service) {}
+                @Override public void onDiscoveryStopped(String type) {}
+                @Override public void onStartDiscoveryFailed(String type, int e) {
+                    error.set("Falha ao iniciar descoberta de rede (erro " + e + ").");
+                    latch.countDown();
+                    try { nsd.stopServiceDiscovery(this); } catch (Exception ignored) {}
+                }
+                @Override public void onStopDiscoveryFailed(String type, int e) {}
+            };
+            try {
+                nsd.discoverServices("_adb-tls-pairing._tcp.", NsdManager.PROTOCOL_DNS_SD, listener);
+                boolean ready = latch.await(25, java.util.concurrent.TimeUnit.SECONDS);
+                try { nsd.stopServiceDiscovery(listener); } catch (Exception ignored) {}
+                NsdServiceInfo service = found.get();
+                if (!ready || service == null) {
+                    String msg = error.get() != null ? error.get() :
+                        "Serviço não encontrado. Deixe aberta a tela 'Parear dispositivo com código' e tente novamente.";
+                    runOnUiThread(() -> result.setText(msg));
+                    return;
+                }
+                String host = service.getHost().getHostAddress();
+                int port = service.getPort();
+                runOnUiThread(() -> result.setText("Serviço encontrado automaticamente. Fazendo pareamento seguro..."));
+                boolean paired = UltraAdbConnectionManager.getInstance(this).pair(host, port, code);
+                if (!paired) throw new java.io.IOException("O Android não confirmou o pareamento.");
+                runOnUiThread(() -> result.setText("Pareamento autorizado. Conectando à sessão ADB automaticamente..."));
+                boolean connected = UltraAdbConnectionManager.getInstance(this).connectTls(this, 20000);
+                if (!connected && !UltraAdbConnectionManager.getInstance(this).isConnected())
+                    throw new java.io.IOException("Pareamento concluído, mas a sessão ADB não conectou. Confira se a Depuração sem fio continua ativa.");
+                android.content.Intent serviceIntent = new android.content.Intent(this, AdbStatusService.class);
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(serviceIntent);
+                else startService(serviceIntent);
+                runOnUiThread(() -> result.setText("ADB WI-FI CONECTADO! IP e portas foram encontrados automaticamente. A notificação do Ultra Lite indica que a conexão está ativa."));
+            } catch (Exception e) {
+                runOnUiThread(() -> result.setText("Falha na conexão ADB: " + e.getClass().getSimpleName() + ": " + e.getMessage()));
+            }
+        }, "ultra-lite-adb-discovery").start();
     }
 
     private void confirmDeviceReboot() {

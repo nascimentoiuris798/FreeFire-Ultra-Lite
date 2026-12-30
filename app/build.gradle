@@ -9,7 +9,7 @@ android {
         minSdk 24
         targetSdk 28
         versionCode 9
-        versionName '0.9.0'
+        versionName '0.9000'
     }
 
     compileOptions {

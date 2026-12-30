@@ -3,6 +3,7 @@ package com.freefire.ultralite;
 import android.os.RemoteException;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.concurrent.TimeUnit;
 
 public class CommandService extends ICommandService.Stub {
 
@@ -22,9 +23,14 @@ public class CommandService extends ICommandService.Stub {
 
         try {
             Process process = new ProcessBuilder(
-                    "cmd", "game", "mode", mode, packageName)
+                    "/system/bin/cmd", "game", "mode", mode, packageName)
                     .redirectErrorStream(true)
                     .start();
+
+            if (!process.waitFor(12, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                return "Tempo esgotado: o Android nao respondeu ao comando de modo de jogo.";
+            }
 
             StringBuilder output = new StringBuilder();
             try (BufferedReader reader = new BufferedReader(
@@ -35,10 +41,13 @@ public class CommandService extends ICommandService.Stub {
                 }
             }
 
-            int exitCode = process.waitFor();
+            int exitCode = process.exitValue();
             String message = "Pacote: " + packageName
                     + "\nModo: " + mode
                     + "\nCodigo: " + exitCode;
+            if (exitCode != 0) {
+                message += "\\nO Android recusou o comando. Seu aparelho pode nao oferecer suporte ao Game Mode para este jogo.";
+            }
             if (output.length() > 0) {
                 message += "\n" + output;
             } else {

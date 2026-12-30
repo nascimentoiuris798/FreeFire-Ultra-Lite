@@ -112,3 +112,13 @@ Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire,
 - AOSP documenta que o host inicia `adb pair IP:PORT`, recebe o código e depois conecta ao endpoint TLS de depuração. O Shizuku/UserService não é, por si só, um cliente ADB host.
 - A integração ADB TLS nativa no app permanece pendente; requer incorporar/implementar o protocolo host (chaves, TLS e autenticação ADB), não apenas abrir um socket TCP.
 - Versão mantida em 0.9.0 / versionCode 9. A build automática foi disparada pela atualização do MainActivity.
+
+
+## 2026-12-30 — pareamento ADB Wi-Fi nativo (candidato 1.0.0)
+- Integrada biblioteca libadb-android 3.1.1 para protocolo ADB Wireless Debugging com pareamento TLS/SPAKE2 por código.
+- Criado gerenciador de identidade ADB com chave RSA e certificado persistidos no armazenamento privado do app.
+- Criada Application para inicializar correções PRNG e liberar APIs internas necessárias pela implementação da biblioteca.
+- O formulário agora chama o pareamento TLS nativo em thread de fundo; não apenas valida os campos nem exige computador.
+- Adicionadas dependências JitPack, certificado X.509 e HiddenApiBypass, além das permissões de rede.
+- Versão candidata alterada para 1.0.0 / versionCode 10; só considerar estável depois de build bem-sucedido e teste real de pareamento no aparelho.
+- Limitação atual: o pareamento autoriza a identidade ADB do app; a conexão TLS de sessão e a execução de comandos pelo ADB ainda precisam ser validadas/ligadas ao fluxo híbrido. Não confundir pareamento bem-sucedido com execução de comandos.

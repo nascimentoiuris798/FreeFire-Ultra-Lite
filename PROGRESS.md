@@ -46,3 +46,12 @@
 
 ## Escopo
 Este repositorio gera um app auxiliar. Nao modifica o APK original do Free Fire, assets, texturas, mapas ou bibliotecas internas. O modo de jogo depende do fabricante/Android e nao garante FPS maior.
+
+## 2026-12-30 — etapa 0.8.0: deteccao e abertura do jogo
+- O botao OTIMIZAR AGORA agora verifica primeiro se o pacote oficial selecionado esta instalado usando PackageManager.
+- Adicionadas declaracoes queries para Free Fire normal (com.dts.freefireth) e Free Fire MAX (com.dts.freefiremax), tornando a deteccao explicita.
+- A tela informa o nome do jogo detectado e o pacote que sera enviado ao servico Shizuku.
+- Quando o comando de modo performance retorna codigo de saida zero, o app tenta abrir automaticamente o jogo selecionado.
+- Se o jogo nao estiver instalado, mostra uma mensagem clara com o pacote verificado em vez de tentar enviar um comando inutil.
+- Versao 0.8.0 / versionCode 8.
+- Ainda depende do teste no aparelho: o comando pode ser aceito sem que o fabricante aplique qualquer melhoria perceptivel.

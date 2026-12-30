@@ -52,7 +52,7 @@ public class CommandService extends ICommandService.Stub {
                         new InputStreamReader(running.getInputStream()))) {
                     String line;
                     while ((line = reader.readLine()) != null) {
-                        if (text.length() < 6000) text.append(line).append('\\n');
+                        if (text.length() < 6000) text.append(line).append('\n');
                     }
                 } catch (Exception ignored) { }
                 output.set(text.toString().trim());
@@ -69,15 +69,15 @@ public class CommandService extends ICommandService.Stub {
             String details = output.get();
             StringBuilder message = new StringBuilder();
             message.append(exitCode == 0 ? "COMANDO CONCLUIDO" : "ANDROID RECUSOU O COMANDO");
-            message.append("\\nPacote: ").append(packageName);
-            message.append("\\nModo solicitado: ").append(mode);
-            message.append("\\nCodigo de saida: ").append(exitCode);
-            message.append("\\nAndroid API: ").append(sdk);
-            message.append("\\nUID do servico: ").append(android.os.Process.myUid());
-            if (!details.isEmpty()) message.append("\\nResposta: ").append(details);
-            else message.append("\\nResposta do sistema vazia.");
+            message.append("\nPacote: ").append(packageName);
+            message.append("\nModo solicitado: ").append(mode);
+            message.append("\nCodigo de saida: ").append(exitCode);
+            message.append("\nAndroid API: ").append(sdk);
+            message.append("\nUID do servico: ").append(android.os.Process.myUid());
+            if (!details.isEmpty()) message.append("\nResposta: ").append(details);
+            else message.append("\nResposta do sistema vazia.");
             if (exitCode != 0) {
-                message.append("\\nO servico Shizuku executou, mas o Android nao aceitou o modo para este jogo.");
+                message.append("\nO servico Shizuku executou, mas o Android nao aceitou o modo para este jogo.");
             }
             return message.toString();
         } catch (Exception exception) {

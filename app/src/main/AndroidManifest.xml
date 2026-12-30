@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.dts.freefireth" />
+        <package android:name="com.dts.freefiremax" />
+    </queries>
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:label="FreeFire Ultra Lite"

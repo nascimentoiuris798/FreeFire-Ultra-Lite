@@ -1,1 +1,2 @@
 -keep class rikka.shizuku.ShizukuProvider { *; }
+-keep class com.freefire.ultralite.CommandService { *; }
